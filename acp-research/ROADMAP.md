@@ -512,3 +512,33 @@ ANP:  https://github.com/agent-network-protocol/AgentNetworkProtocol
 IBM:  https://github.com/i-am-bee/acp
 MCP:  https://github.com/modelcontextprotocol/specification
 ```
+
+## 🔭 2026-12-23 研究轮修订（A2A v1.1.0-rc 发现）
+
+### 事实更正（置顶）
+- **A2A `v1.1.0-rc` tag 已于 2026-10-29 打标**（commit `78e1d6a`，位于 `dev-1.1` 分支）。此前「spec 冻结 / 交付无限期延后」的判断**不成立**——根因是周报只查 GitHub releases API，未查 tags 与 dev 分支。weekly-scan 脚本须升级 v4（加 `git ls-remote --tags` + `dev-1.1` commit 采集）。
+- dev-1.1 在 RC 后累计 8 个 commit（最新 2026-12-08），含 `SendLiveMessage` / `POST /message:live` 双向流、`Task.generation` + `MessageSendConfiguration.if_generation_match`（409 Conflict）、`TimelineEntry`（`history` 标 deprecated）、`TaskView`（FULL/SUMMARY）、`StreamError`、`TaskMessageUpdateEvent`，文档侧新增 Agent Card Signing（§8.3）与 Caching（§8.5）。
+
+### [ ] P0 — Steering Extension 卖点升级（原 P1 提级）
+- 原方案「`POST /tasks/{id}/steer` 注入指令」已被 A2A 1.1 的 `POST /message:live` 覆盖 → **必须升级到语义层差异化**：
+  - `interrupt`：立即停止当前 step，保留已产出 artifact
+  - `replan`：携带新约束重规划（generation +1）
+  - `resume(lineage)`：可回溯到中断前任一 generation 继续（A2A 1.1 只有顺序号，无可回溯分支）
+- deadline：**本周内定稿并合并**（不再延期）
+
+### [ ] P0 — docs/comparison.md 口径修订
+- 幂等行改写：「请求级幂等键（ACP）vs generation + if_generation_match 乐观并发（A2A 1.1）」
+- 删除「A2A 无运行中消息注入」类表述
+- 新增诚实披露行「Agent Card 签名 / 缓存：A2A 1.1 已具备，ACP 待跟进」
+
+### [ ] P2 — ACP task 模型补 `generation` 语义
+- 对齐 A2A 1.1 的 `Task.generation`（单调递增 + 乐观并发），避免在顺序/并发维度落后一代；同时作为 Steering `resume(lineage)` 的前置
+- 评估 `TaskView` 风格视图裁剪（SUMMARY 视图），降低上下文/带宽开销
+
+### [ ] P1 — DID 互操作 spike（维持「持续研究」节奏，不抢时间）
+- ANP 仍准休眠：最新 commit 2026-12-17（README 联系区加发起人 profile 链接，非协议推进）；10-14 后 5 个双周周期无 release
+- 新增观察项：**ANP 维护权交接信号**（README 联系区变更通常是署名/交接征兆；两种分支——加速互认 / 彻底停摆——均需预备叙事）
+
+### [ ] P1 — 「A2A 1.1 发布哨兵」
+- 用 `git ls-remote --tags` 侦测 `v1.1.0`（非 rc）出现 → 触发：对比表终审 / Steering 差异化复评 / Show HN 是否在发布后 48h 内抢发
+- 1.1 尚未稳：#2633 / #2634 / #2636 等 3 个 ACTS conformance 顺序校验 bug 仍 open，说明距正式 Release 还有 1–2 个迭代 —— 最后窗口

@@ -19,7 +19,7 @@ mkdir -p "$REPO_DIR/acp-research/reports"
 {
 echo "# ACP 竞品周报 — $DATE"
 echo ""
-echo "_由贾维斯自动生成（curl 匿名采集版 v3，不依赖 gh CLI 认证）_"
+echo "_由贾维斯自动生成（curl 匿名采集版 v4：新增 tags + dev 分支采集，避免再次误判「spec 冻结」）_"
 echo ""
 
 # ——— A2A ———
@@ -42,6 +42,34 @@ try:
         print(f'- \`{c[\"sha\"][:7]}\` {c[\"commit\"][\"author\"][\"date\"][:10]} {c[\"commit\"][\"message\"].splitlines()[0][:70]}')
 except Exception:
     print('- (无法获取)')
+"
+echo ""
+echo "### Tags 状态（v4 新增：releases API 会漏 rc tag，必须查 tags）"
+api "https://api.github.com/repos/a2aproject/A2A/tags?per_page=5" | python3 -c "
+import json, sys
+try:
+    tags = json.load(sys.stdin)
+    if isinstance(tags, list) and tags:
+        for t in tags:
+            print(f'- {t[\"name\"]}')
+    else:
+        print('- (无法获取 tags)')
+except Exception:
+    print('- (无法获取 tags)')
+"
+echo ""
+echo "### dev-1.1 分支最新 Commits（v4 新增：main 冻结时 spec 改动都在这里）"
+api "https://api.github.com/repos/a2aproject/A2A/commits?sha=dev-1.1&per_page=8" | python3 -c "
+import json, sys
+try:
+    commits = json.load(sys.stdin)
+    if isinstance(commits, list) and commits:
+        for c in commits:
+            print(f'- \`{c[\"sha\"][:7]}\` {c[\"commit\"][\"author\"][\"date\"][:10]} {c[\"commit\"][\"message\"].splitlines()[0][:70]}')
+    else:
+        print('- (无 dev-1.1 数据)')
+except Exception:
+    print('- (无法获取 dev-1.1)')
 "
 echo ""
 echo "### Releases 状态"
